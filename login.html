@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="/css/common.css">
   <link rel="stylesheet" href="/css/pages/login.css">
   <link rel="stylesheet" href="/css/pages/plans-shared.css?v=20260705b">
+<script src="/js/preview-mode.js"></script>
+<script src="/js/faces.js"></script>
 </head>
 <body>
 
@@ -199,6 +201,15 @@
     <button class="btn-secondary" onclick="showPhase('phase1')">← ログイン画面に戻る</button>
   </div>
 
+  <!-- 顔を選ぶ（管理者・団体・支援者のうち、使える顔が2つ以上あるとき） -->
+  <div class="login-card phase" id="phase_face">
+    <div class="login-icon">🌿</div>
+    <div class="login-title">だれで入りますか？</div>
+    <div class="login-desc">このLINEで使える顔です。<br>あとから画面の上の「顔を切り替える」でいつでも変えられます。</div>
+    <div class="role-cards" id="faceCards"></div>
+    <button class="btn-secondary" onclick="signOut()">ログアウト</button>
+  </div>
+
   <!-- PHASE 8: 支援者登録 -->
   <div class="login-card phase" id="phase8">
     <div class="login-icon">🤝</div>
@@ -307,6 +318,7 @@
       const res = await fetch(`${SUPABASE_FUNC_URL}/line-auth`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, redirect_uri: getRedirectUri() }) });
       const data = await res.json();
       window.history.replaceState({}, '', window.location.pathname);
+      if (await offerFaces(data)) return;
       if (data.success) {
         sessionStorage.setItem('acp_org', JSON.stringify(data.organization));
         sessionStorage.setItem('acp_line_name', data.line_display_name);
@@ -343,6 +355,32 @@
       document.getElementById('errorMsg').textContent = '通信エラーが発生しました。もう一度お試しください。';
       showPhase('phase3');
     }
+  }
+
+  // 管理者の通行証がある、または団体と支援者の両方の顔があるときは「だれで入りますか？」を出す
+  async function offerFaces(data) {
+    if (!data || !data.line_user_id) return false;
+    let org = data.success ? data.organization : null;
+    if (!org) {
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/organizations?line_user_id=eq.${encodeURIComponent(data.line_user_id)}&limit=1`, { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` } });
+        const a = r.ok ? await r.json() : []; org = a[0] || null;
+      } catch (_) {}
+    }
+    const supporter = await checkSupporter(data.line_user_id);
+    const faces = { admin: !!data.admin_token, org, supporter };
+    if (ACPFaces.count(faces) < 2) return false;
+    sessionStorage.setItem('acp_line_user_id', data.line_user_id);
+    sessionStorage.setItem('acp_line_name', data.line_display_name || '');
+    if (data.admin_token) sessionStorage.setItem('acp_admin_token', data.admin_token);
+    ACPFaces.set(faces);
+    showFaceChooser();
+    return true;
+  }
+
+  function showFaceChooser() {
+    ACPFaces.renderChooser(document.getElementById('faceCards'));
+    showPhase('phase_face');
   }
 
   async function checkSupporter(line_user_id) {
@@ -667,12 +705,36 @@
     sessionStorage.removeItem('acp_line_name');
     sessionStorage.removeItem('acp_line_user_id');
     sessionStorage.removeItem('acp_supporter');
+    sessionStorage.removeItem('acp_preview');
+    if (window.ACPFaces) ACPFaces.clearAll();
     document.querySelector('.page-wrap').classList.remove('dashboard-mode');
     showPhase('phase1');
   }
 
+  // 裏道ログイン（閲覧モード）：URLの「#preview=鍵」で入る。鍵はURLの#の後ろなのでサーバーには送られない
+  async function handlePreviewLogin(key) {
+    history.replaceState(null, '', location.pathname);   // 鍵をアドレス欄と履歴から消す
+    try {
+      const res = await fetch(`${SUPABASE_FUNC_URL}/preview-login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok || !data.admin_token) { showPhase('phase1'); return; }
+      sessionStorage.setItem('acp_admin_token', data.admin_token);
+      sessionStorage.setItem('acp_admin_ro', '1');
+      sessionStorage.setItem('acp_line_name', data.name || '閲覧モード');
+      ACPFaces.set({ admin: true, org: null, supporter: null });
+      ACPFaces.choose('admin');   // 管理者の画面へ（閲覧モード）
+    } catch (e) { showPhase('phase1'); }
+  }
+
   window.addEventListener('DOMContentLoaded', () => {
     setupCropInteraction();
+    const previewKey = (location.hash.match(/^#preview=([A-Za-z0-9_-]{32,})$/) || [])[1];
+    if (previewKey) { handlePreviewLogin(previewKey); return; }
+    if (new URLSearchParams(location.search).get('face') === 'choose' && ACPFaces.count() >= 1) {
+      history.replaceState(null, '', location.pathname);
+      if (ACPFaces.count() >= 2) { showFaceChooser(); return; }
+      if ((ACPFaces.get() || {}).admin) { ACPFaces.choose('admin'); return; }
+    }
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     if (code) {
