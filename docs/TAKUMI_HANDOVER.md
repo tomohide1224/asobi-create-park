@@ -8,7 +8,7 @@
 
 ## セキュリティ情報（絶対チャットに貼らない）
 - Supabase ANON KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhsZ2JhemNxZWt2anVrYmp0c2t0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMjgxMzksImV4cCI6MjA5NzkwNDEzOX0.QwXexU1f4vjeXrVsGU3ayZsW9gLj7XIcbqkHSlAsEm8
-- JENNY_API_KEY: c454a0c9e7452e829261bdff7617a493b2637f9d12eaaca3adccdb9782e4244d
+- JENNY_API_KEY: 2026-12-12に廃止（jenny-gatewayごと削除済み）。値はここに書かない
 - GitHub PAT: ~/Desktop/asobi-create-park/.github-token に保存済み（gitignore済み）
 
 ## 新しい作業フロー（重要！）
