@@ -57,3 +57,11 @@
   .kh-hero { grid-template-columns: 1fr; }
   .kh-title { font-size: 24px; }
 }
+
+/* わからないこと */
+.kh-unknown { background: #F7F7F9; border: 1.5px dashed #CCC; border-radius: 14px; padding: 12px 16px; }
+.kh-unknown ul { padding-left: 1.3em; font-size: 14px; }
+.kh-unknown li { margin-bottom: 4px; }
+.kh-emoji-hero { font-size: 96px; text-align: center; background: linear-gradient(135deg, #E8F5E9, #C8E6C9); border-radius: 20px; padding: 40px 0; }
+.kh-photo-wide img { aspect-ratio: 2 / 1; }
+.kh-photos.kh-photo-wide { grid-template-columns: 1fr; }
