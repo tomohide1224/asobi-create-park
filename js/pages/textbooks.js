@@ -75,7 +75,7 @@ function renderCards() {
     var emoji = catEmoji(book.category);
 
     html +=
-      '<div class="tb-card" onclick="openModal(' + book.id + ')">' +
+      '<div class="tb-card" onclick="openBook(' + book.id + ')">' +
         '<div class="tb-card-thumb">' +
           (book.thumbnail_url
             ? '<img src="' + escHtml(book.thumbnail_url) + '" alt="">'
@@ -88,13 +88,26 @@ function renderCards() {
           '<div class="tb-card-tags">' + tags + '</div>' +
           '<div class="tb-card-footer">' +
             '<div class="tb-author">' + (book.author ? '✍️ ' + escHtml(book.author) : '') + '</div>' +
-            '<button class="btn-detail" onclick="event.stopPropagation();openModal(' + book.id + ')">詳しく見る</button>' +
+            '<button class="btn-detail" onclick="event.stopPropagation();openBook(' + book.id + ')">詳しく見る</button>' +
           '</div>' +
         '</div>' +
       '</div>';
   });
   html += '</div>';
   area.innerHTML = html;
+}
+
+// ── 詳しく見る ──
+// file_url にサイト内のページ（/knowhow/... など）が入っている記事は、そのページを開く。
+// それ以外は今までどおりモーダルで本文を見せる。
+function openBook(id) {
+  var book = allBooks.find(function(b) { return b.id === id; });
+  if (!book) return;
+  if (book.file_url && book.file_url.charAt(0) === '/' && book.file_url.charAt(1) !== '/') {
+    location.href = book.file_url;
+    return;
+  }
+  openModal(id);
 }
 
 // ── モーダル ──
@@ -189,7 +202,8 @@ function escHtml(s) {
 function catEmoji(cat) {
   var map = {
     'イベント設計': '🎪', '広報・マーケティング': '📣',
-    '組織運営': '🏢', '地域連携': '🤝', '資金調達': '💰'
+    '組織運営': '🏢', '地域連携': '🤝', '資金調達': '💰',
+    'あそびレシピ': '🍳'
   };
   return map[cat] || '📚';
 }
