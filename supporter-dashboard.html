@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/css/common.css">
   <link rel="stylesheet" href="/css/pages/supporter-dashboard.css">
 <script src="/js/preview-mode.js"></script>
+<script src="/js/faces.js"></script>
 </head>
 <body>
 
@@ -192,6 +193,7 @@
   function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
   function signOut() {
+    if (window.ACPFaces) ACPFaces.clearAll();
     sessionStorage.removeItem('acp_supporter');
     sessionStorage.removeItem('acp_line_name');
     sessionStorage.removeItem('acp_line_user_id');

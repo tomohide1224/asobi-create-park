@@ -10,7 +10,7 @@
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-    if (/supabase\.co/.test(url) && method !== 'GET' && method !== 'HEAD' && !/\/functions\/v1\/preview-login/.test(url)) {
+    if (/supabase\.co/.test(url) && method !== 'GET' && method !== 'HEAD' && !/\/functions\/v1\/(preview-login|admin-data)/.test(url)) {
       console.warn('[閲覧モード] 書き込みを止めました:', method, url.split('?')[0]);
       alertOnce();
       return Promise.resolve(new Response(JSON.stringify({ message: '閲覧モードでは保存できません' }), { status: 403, headers: { 'Content-Type': 'application/json' } }));
