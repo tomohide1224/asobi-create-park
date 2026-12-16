@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/css/common.css">
   <link rel="stylesheet" href="/css/pages/login.css">
   <link rel="stylesheet" href="/css/pages/plans-shared.css?v=20260705b">
+<script src="/js/preview-mode.js"></script>
 </head>
 <body>
 
@@ -667,12 +668,29 @@
     sessionStorage.removeItem('acp_line_name');
     sessionStorage.removeItem('acp_line_user_id');
     sessionStorage.removeItem('acp_supporter');
+    sessionStorage.removeItem('acp_preview');
     document.querySelector('.page-wrap').classList.remove('dashboard-mode');
     showPhase('phase1');
   }
 
+  // 裏道ログイン（閲覧モード）：URLの「#preview=鍵」で入る。鍵はURLの#の後ろなのでサーバーには送られない
+  async function handlePreviewLogin(key) {
+    history.replaceState(null, '', location.pathname);   // 鍵をアドレス欄と履歴から消す
+    try {
+      const res = await fetch(`${SUPABASE_FUNC_URL}/preview-login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok || !data.organization) { showPhase('phase1'); return; }
+      sessionStorage.setItem('acp_preview', '1');
+      sessionStorage.setItem('acp_org', JSON.stringify(data.organization));
+      sessionStorage.setItem('acp_line_name', '閲覧モード');
+      location.replace('/login.html');   // 閲覧モードの仕組みを読み込み直してから管理画面を出す
+    } catch (e) { showPhase('phase1'); }
+  }
+
   window.addEventListener('DOMContentLoaded', () => {
     setupCropInteraction();
+    const previewKey = (location.hash.match(/^#preview=([A-Za-z0-9_-]{32,})$/) || [])[1];
+    if (previewKey) { handlePreviewLogin(previewKey); return; }
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     if (code) {
