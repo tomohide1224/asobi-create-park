@@ -10,7 +10,7 @@ var currentModal = null;
 window.addEventListener('DOMContentLoaded', async function() {
   try {
     var res = await fetch(
-      SUPABASE_URL + '/rest/v1/textbooks?status=eq.published&order=created_at.asc&select=*',
+      SUPABASE_URL + '/rest/v1/textbooks?status=eq.published&order=sort_order.asc,created_at.asc,id.asc&select=*',
       {
         headers: {
           'apikey': SUPABASE_ANON_KEY,
